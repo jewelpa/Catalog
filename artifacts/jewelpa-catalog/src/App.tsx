@@ -20,6 +20,7 @@ function App() {
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [isPdfMode, setIsPdfMode] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generatingStep, setGeneratingStep] = useState('');
   const { toast } = useToast();
 
   const handleUpdate = (length: BraceletLength, id: string, field: keyof TableRow, value: string) => {
@@ -47,78 +48,88 @@ function App() {
   const downloadPDF = async () => {
     setIsGenerating(true);
     setIsPdfMode(true);
+    setGeneratingStep('Preparing pages…');
 
-    // Let React re-render without UI chrome
-    await new Promise(r => setTimeout(r, 700));
+    // Give React time to re-render without the toolbar / upload UI
+    await new Promise(r => setTimeout(r, 800));
 
     try {
-      const element = document.getElementById('catalog-content');
-      if (!element) throw new Error('Catalog element not found');
+      // Each page is a fixed 1056×720px element marked with data-pdf-page
+      const pageEls = Array.from(document.querySelectorAll('[data-pdf-page]')) as HTMLElement[];
+      if (pageEls.length === 0) throw new Error('No pages found. Please refresh and try again.');
 
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#e8e4dc',
-        windowWidth: 1056,
-        logging: false,
-        allowTaint: true,
-      });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.96);
+      // PDF: landscape 11×8.5 inches
       const pdf = new jsPDF({ orientation: 'landscape', unit: 'in', format: [11, 8.5] });
+      const PW = pdf.internal.pageSize.getWidth();   // 11"
+      const PH = pdf.internal.pageSize.getHeight();  // 8.5"
 
-      const pdfW = pdf.internal.pageSize.getWidth();
-      const pdfH = pdf.internal.pageSize.getHeight();
-      const imgW = canvas.width;
-      const imgH = canvas.height;
-      const ratio = pdfW / imgW;
-      const pagePixels = Math.round(pdfH / ratio);
+      for (let i = 0; i < pageEls.length; i++) {
+        setGeneratingStep(`Rendering page ${i + 1} of ${pageEls.length}…`);
 
-      let page = 0;
-      let yOffset = 0;
+        const canvas = await html2canvas(pageEls[i], {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: null,
+          logging: false,
+          // Constrain to exactly the element's bounding box
+          width: pageEls[i].offsetWidth,
+          height: pageEls[i].offsetHeight,
+        });
 
-      while (yOffset < imgH && page < 30) {
-        if (page > 0) pdf.addPage();
-        pdf.addImage(imgData, 'JPEG', 0, -(yOffset * ratio), pdfW, imgH * ratio);
-        yOffset += pagePixels;
-        page++;
+        if (i > 0) pdf.addPage();
+
+        // Scale the 1056×720px canvas to fill the 11×8.5" landscape page
+        // keeping aspect ratio and centering vertically
+        const imgW = canvas.width;
+        const imgH = canvas.height;
+        const scaleByWidth = PW / imgW;
+        const scaledH = imgH * scaleByWidth;
+
+        const yOffset = (PH - scaledH) / 2; // center vertically
+
+        pdf.addImage(
+          canvas.toDataURL('image/jpeg', 0.97),
+          'JPEG',
+          0,
+          yOffset > 0 ? yOffset : 0,
+          PW,
+          scaledH,
+        );
       }
 
+      setGeneratingStep('Saving PDF…');
       pdf.save('JEWELPA-Tennis-Bracelet-Catalog.pdf');
-      toast({ title: 'Download Complete', description: 'Your catalog PDF has been saved.' });
-    } catch (err) {
-      console.error(err);
-      toast({ title: 'Download Failed', description: 'Could not generate PDF. Please try again.', variant: 'destructive' });
+      toast({ title: 'Download Complete', description: `${pageEls.length} pages saved successfully.` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      console.error('PDF generation failed:', err);
+      toast({ title: 'Download Failed', description: msg, variant: 'destructive' });
     } finally {
       setIsPdfMode(false);
       setIsGenerating(false);
+      setGeneratingStep('');
     }
   };
 
   return (
     <div className="min-h-screen pb-20" style={{ background: '#e8e4dc' }}>
 
-      {/* ── Sticky Toolbar ── */}
+      {/* ── Sticky Toolbar (hidden in PDF mode) ── */}
       {!isPdfMode && (
         <div
           className="sticky top-0 z-50 flex items-center justify-between px-8 h-14 shadow-lg"
           style={{ background: 'linear-gradient(90deg, #080e1d 0%, #0f1a30 100%)', borderBottom: '1px solid rgba(212,175,55,0.2)' }}
         >
-          {/* Brand */}
           <div className="flex items-center gap-3">
             <svg width="18" height="18" viewBox="0 0 22 22" fill="none">
               <polygon points="11,1 21,11 11,21 1,11" stroke="#D4AF37" strokeWidth="1.2" fill="rgba(212,175,55,0.1)"/>
               <circle cx="11" cy="11" r="2.5" fill="#D4AF37" fillOpacity="0.9"/>
             </svg>
-            <span className="font-serif tracking-[0.3em] text-sm uppercase font-light" style={{ color: '#F5F0E8' }}>
-              JEWELPA
-            </span>
-            <span className="font-sans text-[10px] tracking-widest uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-              &nbsp;Tennis Bracelet Catalog
-            </span>
+            <span className="font-serif tracking-[0.3em] text-sm uppercase font-light" style={{ color: '#F5F0E8' }}>JEWELPA</span>
+            <span className="font-sans text-[10px] tracking-widest uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>&nbsp;Tennis Bracelet Catalog</span>
           </div>
 
-          {/* Actions */}
           <div className="flex items-center gap-3">
             <span className="font-sans text-[9px] uppercase tracking-widest" style={{ color: 'rgba(245,240,232,0.3)' }}>
               Click any price to edit
@@ -137,11 +148,11 @@ function App() {
             <button
               onClick={downloadPDF}
               disabled={isGenerating}
-              className="flex items-center gap-2 px-5 py-2 text-[10px] font-sans font-bold uppercase tracking-widest transition-opacity disabled:opacity-50"
+              className="flex items-center gap-2 px-5 py-2 text-[10px] font-sans font-bold uppercase tracking-widest disabled:opacity-50"
               style={{ background: '#D4AF37', color: '#080e1d' }}
             >
               {isGenerating
-                ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Generating...</>
+                ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Generating…</>
                 : <><Download className="w-3.5 h-3.5" />Download PDF</>
               }
             </button>
@@ -149,39 +160,39 @@ function App() {
         </div>
       )}
 
-      {/* ── PDF Overlay ── */}
+      {/* ── Generating Overlay ── */}
       {isGenerating && (
-        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center" style={{ background: 'rgba(8,14,29,0.92)' }}>
-          <svg width="56" height="56" viewBox="0 0 22 22" fill="none" className="mb-6">
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center" style={{ background: 'rgba(8,14,29,0.93)' }}>
+          <svg width="54" height="54" viewBox="0 0 22 22" fill="none" className="mb-6">
             <polygon points="11,1 21,11 11,21 1,11" stroke="#D4AF37" strokeWidth="1" fill="rgba(212,175,55,0.1)"/>
             <polygon points="11,5 17,11 11,17 5,11" stroke="#D4AF37" strokeWidth="0.6" fill="none" strokeOpacity="0.5"/>
             <circle cx="11" cy="11" r="2.5" fill="#D4AF37"/>
           </svg>
           <Loader2 className="w-8 h-8 animate-spin mb-5" style={{ color: '#D4AF37' }} />
-          <h2 className="font-serif text-2xl font-light tracking-widest mb-2" style={{ color: '#F5F0E8' }}>
+          <h2 className="font-serif text-2xl font-light tracking-widest mb-3" style={{ color: '#F5F0E8' }}>
             Preparing Your Catalog
           </h2>
-          <p className="font-sans text-[11px] tracking-[0.35em] uppercase" style={{ color: 'rgba(212,175,55,0.5)' }}>
-            Rendering high-resolution PDF…
+          <p className="font-sans text-[11px] tracking-[0.3em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
+            {generatingStep}
           </p>
         </div>
       )}
 
-      {/* ── Catalog Content ── */}
+      {/* ── Catalog Pages ── */}
       <div className="pt-10 pb-16 flex justify-center">
-        <div
-          id="catalog-content"
-          className="flex flex-col"
-          style={{ width: '1056px', gap: '40px' }}
-        >
-          {/* Cover page */}
+        {/* 
+          All pages are siblings in this flex column.
+          Each is exactly 1056×720px with data-pdf-page so the PDF
+          exporter captures them one-by-one.
+        */}
+        <div className="flex flex-col" style={{ gap: '40px' }}>
+
           <CatalogCover
             coverImage={coverImage}
             isPdfMode={isPdfMode}
             onCoverImageChange={setCoverImage}
           />
 
-          {/* Bracelet catalog pages — one per size */}
           {LENGTHS.map(length => (
             <CatalogPage
               key={length}
@@ -196,11 +207,10 @@ function App() {
             />
           ))}
 
-          {/* About / Why Choose Jewelpa */}
           <CatalogAboutPage />
 
-          {/* Thank You / Contact back page */}
           <CatalogBackPage />
+
         </div>
       </div>
 

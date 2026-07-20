@@ -3,6 +3,7 @@ export function CatalogBackPage() {
     <div
       className="w-[1056px] h-[720px] mx-auto relative overflow-hidden flex flex-col"
       style={{ background: 'linear-gradient(160deg, #080e1d 0%, #0c1525 60%, #0a1020 100%)' }}
+      data-pdf-page
     >
       {/* Background glow */}
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(212,175,55,0.07) 0%, transparent 70%)' }} />

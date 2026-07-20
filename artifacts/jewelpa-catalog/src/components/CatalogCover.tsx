@@ -25,6 +25,7 @@ export function CatalogCover({ coverImage, isPdfMode, onCoverImageChange }: Cata
     <div
       className="w-[1056px] h-[720px] flex flex-col items-center justify-between relative overflow-hidden mx-auto"
       style={{ background: 'linear-gradient(160deg, #080e1d 0%, #0c1525 50%, #0a1020 100%)' }}
+      data-pdf-page
     >
       {/* Radial glow */}
       <div
