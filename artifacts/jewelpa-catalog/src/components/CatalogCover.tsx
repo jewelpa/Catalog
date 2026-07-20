@@ -1,4 +1,26 @@
-export function CatalogCover() {
+import { useRef } from 'react';
+import { Camera } from 'lucide-react';
+
+interface CatalogCoverProps {
+  coverImage: string | null;
+  isPdfMode: boolean;
+  onCoverImageChange: (dataUrl: string) => void;
+}
+
+export function CatalogCover({ coverImage, isPdfMode, onCoverImageChange }: CatalogCoverProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (ev.target?.result) onCoverImageChange(ev.target.result as string);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   return (
     <div
       className="w-[1056px] h-[720px] flex flex-col items-center justify-between relative overflow-hidden mx-auto"
@@ -17,15 +39,10 @@ export function CatalogCover() {
       />
 
       {/* Corner ornaments */}
-      {[
-        'top-6 left-6',
-        'top-6 right-6',
-        'bottom-6 left-6',
-        'bottom-6 right-6',
-      ].map((pos, i) => (
+      {(['top-6 left-6', 'top-6 right-6', 'bottom-6 left-6', 'bottom-6 right-6'] as const).map((pos, i) => (
         <div key={i} className={`absolute ${pos} w-20 h-20 pointer-events-none`}>
           <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-            {i === 0 && <><line x1="0" y1="0" x2="0" y2="28" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="0" y1="0" x2="28" y2="0" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="0" y1="0" x2="0" y2="8" stroke="#D4AF37" strokeWidth="0.5" strokeOpacity="0.3"/></>}
+            {i === 0 && <><line x1="0" y1="0" x2="0" y2="28" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="0" y1="0" x2="28" y2="0" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/></>}
             {i === 1 && <><line x1="80" y1="0" x2="80" y2="28" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="80" y1="0" x2="52" y2="0" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/></>}
             {i === 2 && <><line x1="0" y1="80" x2="0" y2="52" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="0" y1="80" x2="28" y2="80" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/></>}
             {i === 3 && <><line x1="80" y1="80" x2="80" y2="52" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/><line x1="80" y1="80" x2="52" y2="80" stroke="#D4AF37" strokeWidth="1.5" strokeOpacity="0.7"/></>}
@@ -65,75 +82,94 @@ export function CatalogCover() {
           <div className="h-px w-24" style={{ background: 'linear-gradient(90deg, #D4AF37, transparent)' }} />
         </div>
 
-        <p
-          className="font-sans uppercase tracking-[0.5em] text-xs"
-          style={{ color: 'rgba(245,240,232,0.55)' }}
-        >
+        <p className="font-sans uppercase tracking-[0.5em] text-xs" style={{ color: 'rgba(245,240,232,0.55)' }}>
           Tennis Bracelet Collection
         </p>
 
-        {/* Bracelet image area */}
+        {/* Bracelet image area — clickable upload */}
         <div
-          className="mt-14 relative flex items-center justify-center"
+          className="mt-12 relative flex items-center justify-center group"
           style={{ width: '560px', height: '200px' }}
         >
           {/* Outer frame */}
-          <div
-            className="absolute inset-0"
-            style={{ border: '1px solid rgba(212,175,55,0.25)' }}
-          />
+          <div className="absolute inset-0" style={{ border: '1px solid rgba(212,175,55,0.25)' }} />
           {/* Inner frame */}
-          <div
-            className="absolute"
-            style={{ inset: '8px', border: '1px solid rgba(212,175,55,0.1)' }}
-          />
-          {/* SVG bracelet illustration */}
-          <svg width="480" height="80" viewBox="0 0 480 80" fill="none" className="z-10">
-            {/* Chain line */}
-            <line x1="20" y1="40" x2="460" y2="40" stroke="rgba(212,175,55,0.3)" strokeWidth="1"/>
-            {/* Diamond links */}
-            {Array.from({ length: 18 }).map((_, i) => {
-              const x = 30 + i * 24;
-              return (
-                <g key={i} transform={`translate(${x}, 40)`}>
-                  <polygon
-                    points="0,-9 6,0 0,9 -6,0"
-                    stroke="#D4AF37"
-                    strokeWidth="1"
-                    fill="rgba(212,175,55,0.06)"
-                    strokeOpacity="0.7"
-                  />
-                  {/* Sparkle lines */}
-                  {i % 3 === 0 && (
-                    <>
-                      <line x1="0" y1="-13" x2="0" y2="-16" stroke="#D4AF37" strokeWidth="0.8" strokeOpacity="0.5"/>
-                      <line x1="10" y1="-10" x2="12" y2="-12" stroke="#D4AF37" strokeWidth="0.8" strokeOpacity="0.5"/>
-                      <line x1="13" y1="0" x2="16" y2="0" stroke="#D4AF37" strokeWidth="0.8" strokeOpacity="0.5"/>
-                    </>
-                  )}
-                </g>
-              );
-            })}
-            {/* Clasp at ends */}
-            <rect x="4" y="33" width="14" height="14" rx="7" stroke="#D4AF37" strokeWidth="1" fill="none" strokeOpacity="0.5"/>
-            <rect x="462" y="33" width="14" height="14" rx="7" stroke="#D4AF37" strokeWidth="1" fill="none" strokeOpacity="0.5"/>
-          </svg>
-          <p
-            className="absolute bottom-3 font-serif italic text-xs tracking-widest"
-            style={{ color: 'rgba(212,175,55,0.4)' }}
-          >
-            Image Coming Soon
-          </p>
+          <div className="absolute" style={{ inset: '8px', border: '1px solid rgba(212,175,55,0.1)' }} />
+
+          {coverImage ? (
+            <>
+              <img
+                src={coverImage}
+                alt="Bracelet cover"
+                className="absolute inset-0 w-full h-full object-contain z-10"
+                style={{ padding: '12px' }}
+              />
+              {!isPdfMode && (
+                <div
+                  className="absolute inset-0 z-20 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  style={{ background: 'rgba(8,14,29,0.8)' }}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera className="w-7 h-7 mb-2" style={{ color: '#D4AF37' }} />
+                  <span className="font-sans text-[10px] tracking-widest uppercase" style={{ color: 'rgba(245,240,232,0.8)' }}>
+                    Change Image
+                  </span>
+                </div>
+              )}
+            </>
+          ) : (
+            <div
+              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3"
+              onClick={!isPdfMode ? () => fileInputRef.current?.click() : undefined}
+              style={{ cursor: isPdfMode ? 'default' : 'pointer' }}
+            >
+              {/* SVG bracelet illustration */}
+              <svg width="460" height="70" viewBox="0 0 460 70" fill="none">
+                <line x1="10" y1="35" x2="450" y2="35" stroke="rgba(212,175,55,0.2)" strokeWidth="1"/>
+                {Array.from({ length: 18 }).map((_, i) => {
+                  const x = 20 + i * 24;
+                  return (
+                    <g key={i} transform={`translate(${x},35)`}>
+                      <polygon points="0,-8 6,0 0,8 -6,0" stroke="#D4AF37" strokeWidth="1" fill="rgba(212,175,55,0.06)" strokeOpacity="0.6"/>
+                      {i % 3 === 0 && <line x1="0" y1="-12" x2="0" y2="-15" stroke="#D4AF37" strokeWidth="0.8" strokeOpacity="0.4"/>}
+                    </g>
+                  );
+                })}
+                <rect x="2" y="27" width="16" height="16" rx="8" stroke="#D4AF37" strokeWidth="0.8" fill="none" strokeOpacity="0.4"/>
+                <rect x="442" y="27" width="16" height="16" rx="8" stroke="#D4AF37" strokeWidth="0.8" fill="none" strokeOpacity="0.4"/>
+              </svg>
+
+              {!isPdfMode ? (
+                <div className="flex items-center gap-2 opacity-40 group-hover:opacity-70 transition-opacity">
+                  <Camera className="w-4 h-4" style={{ color: '#D4AF37' }} />
+                  <span className="font-sans text-[10px] tracking-widest uppercase" style={{ color: '#D4AF37' }}>
+                    Click to upload bracelet image
+                  </span>
+                </div>
+              ) : (
+                <span className="font-serif italic text-xs opacity-25" style={{ color: '#D4AF37' }}>
+                  Image Coming Soon
+                </span>
+              )}
+            </div>
+          )}
+
+          {!isPdfMode && (
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          )}
         </div>
       </div>
 
       {/* Bottom strip + footer */}
       <div className="w-full z-10 flex flex-col items-center gap-0">
         <div className="w-full h-px mb-4" style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.4) 20%, rgba(212,175,55,0.4) 80%, transparent)' }} />
-        <p
-          className="font-sans tracking-[0.35em] text-xs pb-6"
-          style={{ color: 'rgba(245,240,232,0.35)' }}
-        >
+        <p className="font-sans tracking-[0.35em] text-xs pb-6" style={{ color: 'rgba(245,240,232,0.35)' }}>
           JEWELPA &nbsp;&bull;&nbsp; FINE DIAMOND JEWELRY &nbsp;&bull;&nbsp; CONTACT@JEWELPA.COM
         </p>
       </div>

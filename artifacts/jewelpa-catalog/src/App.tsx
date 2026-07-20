@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { CatalogCover } from '@/components/CatalogCover';
 import { CatalogPage } from '@/components/CatalogPage';
+import { CatalogAboutPage } from '@/components/CatalogAboutPage';
+import { CatalogBackPage } from '@/components/CatalogBackPage';
 import { defaultCatalogData, CatalogData, BraceletLength, TableRow } from '@/data/braceletData';
 import { Download, RefreshCw, Loader2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
@@ -15,6 +17,7 @@ function App() {
   const [imageMap, setImageMap] = useState<Record<BraceletLength, string | null>>({
     '6.00': null, '6.50': null, '7.00': null, '7.50': null, '8.00': null,
   });
+  const [coverImage, setCoverImage] = useState<string | null>(null);
   const [isPdfMode, setIsPdfMode] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
@@ -45,7 +48,8 @@ function App() {
     setIsGenerating(true);
     setIsPdfMode(true);
 
-    await new Promise(r => setTimeout(r, 600));
+    // Let React re-render without UI chrome
+    await new Promise(r => setTimeout(r, 700));
 
     try {
       const element = document.getElementById('catalog-content');
@@ -54,9 +58,10 @@ function App() {
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#f0ede5',
+        backgroundColor: '#e8e4dc',
         windowWidth: 1056,
         logging: false,
+        allowTaint: true,
       });
 
       const imgData = canvas.toDataURL('image/jpeg', 0.96);
@@ -125,7 +130,6 @@ function App() {
               style={{ color: 'rgba(245,240,232,0.5)' }}
               onMouseEnter={e => (e.currentTarget.style.color = '#D4AF37')}
               onMouseLeave={e => (e.currentTarget.style.color = 'rgba(245,240,232,0.5)')}
-              data-testid="reset-all-btn"
             >
               <RefreshCw className="w-3 h-3" />
               Reset All
@@ -135,11 +139,10 @@ function App() {
               disabled={isGenerating}
               className="flex items-center gap-2 px-5 py-2 text-[10px] font-sans font-bold uppercase tracking-widest transition-opacity disabled:opacity-50"
               style={{ background: '#D4AF37', color: '#080e1d' }}
-              data-testid="download-pdf-btn"
             >
               {isGenerating
-                ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
-                : <><Download className="w-3.5 h-3.5" /> Download PDF</>
+                ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Generating...</>
+                : <><Download className="w-3.5 h-3.5" />Download PDF</>
               }
             </button>
           </div>
@@ -171,8 +174,14 @@ function App() {
           className="flex flex-col"
           style={{ width: '1056px', gap: '40px' }}
         >
-          <CatalogCover />
+          {/* Cover page */}
+          <CatalogCover
+            coverImage={coverImage}
+            isPdfMode={isPdfMode}
+            onCoverImageChange={setCoverImage}
+          />
 
+          {/* Bracelet catalog pages — one per size */}
           {LENGTHS.map(length => (
             <CatalogPage
               key={length}
@@ -186,6 +195,12 @@ function App() {
               onImageChange={handleImageChange}
             />
           ))}
+
+          {/* About / Why Choose Jewelpa */}
+          <CatalogAboutPage />
+
+          {/* Thank You / Contact back page */}
+          <CatalogBackPage />
         </div>
       </div>
 
